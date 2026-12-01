@@ -1,3 +1,4 @@
+
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -10,59 +11,67 @@ import EditForm from './components/EditForm';
 import PdfExport from './components/PdfExport';
 import PdfPreview from './components/PdfPreview';
 import SpecialPreview from './components/SpecialPreview';
+import PublicMenu from './components/PublicMenu';
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // initial session check
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      setLoading(false);
     });
-    // listener for auth changes
+
     const { data: listener } = supabase.auth.onAuthStateChange((_, s) => {
       setSession(s);
+      setLoading(false);
     });
+
     return () => {
       listener.subscription.unsubscribe();
     };
   }, []);
 
-  // if not logged in, show only the login route
+  if (loading) {
+    return <div>Lädt …</div>;
+  }
+
+  // Öffentliche Speisekarte ohne Login
+  // Alle anderen Bereiche bleiben geschützt
   if (!session) {
     return (
       <Routes>
+        <Route path="/menu" element={<PublicMenu />} />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
   }
 
-  // logged in: show the app
+  // Angemeldete Benutzer
   return (
-    <>
-      <NavBar />
-      <div className="app-container">
-        <Routes>
-          {/* Dashboard: Liste aller Gerichte */}
-          <Route path="/" element={<DishList />} />
+    <Routes>
+      <Route path="/menu" element={<PublicMenu />} />
 
-          {/* Neues Gericht anlegen */}
-          <Route path="/entry" element={<EntryForm />} />
-
-          {/* Bestehendes Gericht bearbeiten */}
-          <Route path="/edit/:dishId" element={<EditForm />} />
-
-          {/* PDF-Export der Speisekarte */}
-          <Route path="/export" element={<PdfExport />} />
-
-          {/* PDF-Vorschau Standard-PDF */}
-          <Route path="/preview" element={<PdfPreview />} />
-
-          {/* PDF-Vorschau Spezial-Menü */}
-          <Route path="/preview-special" element={<SpecialPreview />} />
-        </Routes>
-      </div>
-    </>
+      <Route
+        path="*"
+        element={
+          <>
+            <NavBar />
+            <div className="app-container">
+              <Routes>
+                <Route path="/" element={<DishList />} />
+                <Route path="/entry" element={<EntryForm />} />
+                <Route path="/edit/:dishId" element={<EditForm />} />
+                <Route path="/export" element={<PdfExport />} />
+                <Route path="/preview" element={<PdfPreview />} />
+                <Route path="/preview-special" element={<SpecialPreview />} />
+              </Routes>
+            </div>
+          </>
+        }
+      />
+    </Routes>
   );
 }
