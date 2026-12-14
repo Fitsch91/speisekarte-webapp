@@ -21,14 +21,12 @@ import {
 } from '@react-pdf/renderer';
 
 import * as pdfjsLib from 'pdfjs-dist';
+import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.js';
 import { Link } from 'react-router-dom';
 import './Pdf.css';
 
-// PDF.js Worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.js',
-  import.meta.url
-).toString();
+// PDF.js Worker direkt einbinden
+window.pdfjsWorker = pdfjsWorker;
 
 // Fonts registrieren
 Font.register({
