@@ -497,10 +497,9 @@ function MobilePdfViewer({
             err
           );
 
-          setError(
-            'Die Vorschau konnte nicht geladen werden. Bitte verwende den Button Herunterladen.'
-          );
-
+        setError(
+  'PDF-Fehler: ' + (err?.message || String(err))
+);
           setLoading(false);
         }
       }
