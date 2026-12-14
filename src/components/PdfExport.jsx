@@ -28,6 +28,9 @@ import './Pdf.css';
 // PDF.js Worker direkt einbinden
 window.pdfjsWorker = pdfjsWorker;
 
+// Adresse der Oberraut-Webseite
+const WEBSITE_URL = 'https://neu.oberraut.it/';
+
 // Fonts registrieren
 Font.register({
   family: 'Papyrus',
@@ -183,6 +186,7 @@ const renderHighlighted = (html, baseStyle) => {
 function PdfFooter() {
   return (
     <View style={styles.footerContainer}>
+
       <View style={styles.footerColorLine}>
         <View
           style={{
@@ -223,12 +227,14 @@ function PdfFooter() {
         EN: May contain the following allergens: gluten, eggs, peanuts, milk,
         nuts, celery, sesame, soy, fish, crustaceans, sulfites, mustard
       </Text>
+
     </View>
   );
 }
 
 // PDF-Dokument
 function MyDoc({ dishes, dailyMenuPrice }) {
+
   const dailyItems = CATEGORY_ORDER.flatMap(cat =>
     dishes.filter(
       d => d.category === cat && d.is_daily_menu
@@ -241,6 +247,7 @@ function MyDoc({ dishes, dailyMenuPrice }) {
       {/* Erste Seite: Tagesmenü */}
 
       <Page key="daily" style={styles.page}>
+
         <View style={styles.contentContainer}>
 
           <Text style={styles.welcomeLine}>
@@ -266,6 +273,7 @@ function MyDoc({ dishes, dailyMenuPrice }) {
               key={d.id}
               style={styles.itemContainer}
             >
+
               {renderHighlighted(
                 d.name_de,
                 styles.itemDe
@@ -286,6 +294,7 @@ function MyDoc({ dishes, dailyMenuPrice }) {
                   *****
                 </Text>
               )}
+
             </View>
           ))}
 
@@ -296,11 +305,13 @@ function MyDoc({ dishes, dailyMenuPrice }) {
         </View>
 
         <PdfFooter />
+
       </Page>
 
       {/* Weitere Seiten: Speisekarte */}
 
       {CATEGORY_ORDER.map(cat => {
+
         const items = dishes.filter(
           d => d.category === cat && d.is_on_menu
         );
@@ -321,6 +332,7 @@ function MyDoc({ dishes, dailyMenuPrice }) {
                   key={d.id}
                   style={styles.itemContainer}
                 >
+
                   {renderHighlighted(
                     d.name_de,
                     styles.itemDe
@@ -339,6 +351,7 @@ function MyDoc({ dishes, dailyMenuPrice }) {
                   <Text style={styles.itemPrice}>
                     € {Number(d.price).toFixed(2)}
                   </Text>
+
                 </View>
               ))}
 
@@ -374,18 +387,21 @@ function detectMobile() {
   );
 }
 
-// Mobile PDF-Vorschau
+// Seitenweise PDF-Vorschau
+// Für Smartphones und öffentliche Ansicht
 function MobilePdfViewer({
   dishes,
   dailyMenuPrice,
+  publicMode = false,
 }) {
+
   const containerRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pageCount, setPageCount] = useState(0);
 
   useEffect(() => {
+
     let cancelled = false;
     let loadingTask = null;
     let renderTask = null;
@@ -394,9 +410,9 @@ function MobilePdfViewer({
 
     async function renderPdf() {
       try {
+
         setLoading(true);
         setError('');
-        setPageCount(0);
 
         if (container) {
           container.innerHTML = '';
@@ -426,14 +442,13 @@ function MobilePdfViewer({
 
         if (cancelled) return;
 
-        setPageCount(pdfDocument.numPages);
-
         // Alle Seiten einzeln darstellen
         for (
           let pageNumber = 1;
           pageNumber <= pdfDocument.numPages;
           pageNumber++
         ) {
+
           if (cancelled) return;
 
           const page = await pdfDocument.getPage(
@@ -489,15 +504,20 @@ function MobilePdfViewer({
         }
 
       } catch (err) {
+
         if (!cancelled) {
+
           console.error(
-            'Fehler bei der mobilen PDF-Vorschau:',
+            'Fehler bei der PDF-Vorschau:',
             err
           );
 
-        setError(
-  'PDF-Fehler: ' + (err?.message || String(err))
-);
+          setError(
+            publicMode
+              ? 'Die Speisekarte konnte momentan nicht geladen werden. Bitte versuche es erneut.'
+              : 'PDF-Fehler: ' + (err?.message || String(err))
+          );
+
           setLoading(false);
         }
       }
@@ -506,6 +526,7 @@ function MobilePdfViewer({
     renderPdf();
 
     return () => {
+
       cancelled = true;
 
       if (renderTask) {
@@ -521,7 +542,7 @@ function MobilePdfViewer({
       }
     };
 
-  }, [dishes, dailyMenuPrice]);
+  }, [dishes, dailyMenuPrice, publicMode]);
 
   return (
     <div className="pdf-mobile-container">
@@ -538,12 +559,6 @@ function MobilePdfViewer({
         </div>
       )}
 
-      {!loading && !error && pageCount > 0 && (
-        <div className="pdf-mobile-status">
-          {pageCount} PDF-Seiten
-        </div>
-      )}
-
       <div
         ref={containerRef}
         className="pdf-mobile-pages"
@@ -554,7 +569,10 @@ function MobilePdfViewer({
 }
 
 // Hauptkomponente
-export default function PdfExport() {
+export default function PdfExport({
+  publicMode = false,
+}) {
+
   const [dishes, setDishes] = useState(null);
 
   const [dailyMenuPrice, setDailyMenuPrice] =
@@ -568,6 +586,7 @@ export default function PdfExport() {
 
   // Bildschirmgröße überwachen
   useEffect(() => {
+
     const handleResize = () => {
       setIsMobile(detectMobile());
     };
@@ -583,31 +602,54 @@ export default function PdfExport() {
         handleResize
       );
     };
+
   }, []);
 
   // Daten aus Supabase laden
   useEffect(() => {
+
     let cancelled = false;
 
     async function loadData() {
+
       try {
+
+        setDishes(null);
+        setLoadError('');
+
+        // Öffentliche Ansicht:
+        // Nur freigegebene Gerichte abrufen
+        let dishesQuery = supabase
+          .from('dishes')
+          .select('*');
+
+        if (publicMode) {
+          dishesQuery = dishesQuery.or(
+            'is_on_menu.eq.true,is_daily_menu.eq.true'
+          );
+        }
+
         const [dishesResult, configResult] =
           await Promise.all([
-            supabase
-              .from('dishes')
-              .select('*'),
+
+            dishesQuery,
 
             supabase
               .from('app_config')
               .select('value')
               .eq('key', 'daily_menu_price')
               .single(),
+
           ]);
 
         if (cancelled) return;
 
         if (dishesResult.error) {
           throw dishesResult.error;
+        }
+
+        if (configResult.error) {
+          throw configResult.error;
         }
 
         setDailyMenuPrice(
@@ -617,7 +659,9 @@ export default function PdfExport() {
         setDishes(dishesResult.data || []);
 
       } catch (err) {
+
         if (!cancelled) {
+
           console.error(err);
 
           setLoadError(
@@ -632,70 +676,112 @@ export default function PdfExport() {
     return () => {
       cancelled = true;
     };
-  }, []);
 
-  if (loadError) {
-    return <div>{loadError}</div>;
-  }
-
-  if (!dishes) {
-    return <div>Lädt PDF …</div>;
-  }
+  }, [publicMode]);
 
   return (
     <div className="pdf-export">
 
-      {/* Bestehende Buttons */}
+      {/* Buttons */}
 
       <div className="pdf-buttons">
 
-        <Link to="/">
-          <button className="btn btn-back">
-            ← Zurück
-          </button>
-        </Link>
+        {publicMode ? (
 
-        <PDFDownloadLink
-          document={
-            <MyDoc
-              dishes={dishes}
-              dailyMenuPrice={dailyMenuPrice}
-            />
-          }
-          fileName="speisekarte.pdf"
-        >
-          {({ loading }) => (
-            <button
-              className="btn btn-download"
-              disabled={loading}
-            >
-              {loading
-                ? 'Erstelle PDF …'
-                : 'Herunterladen'}
-            </button>
-          )}
-        </PDFDownloadLink>
+          // Öffentliche Ansicht
+          <a
+            href={WEBSITE_URL}
+            className="btn btn-back"
+            style={{
+              textDecoration: 'none',
+              backgroundColor: '#a61920',
+              color: '#ffffff',
+            }}
+          >
+            ← Zurück zur Webseite
+          </a>
+
+        ) : (
+
+          // Interner Administrator-Bereich
+          <>
+
+            <Link to="/">
+              <button className="btn btn-back">
+                ← Zurück
+              </button>
+            </Link>
+
+            {dishes && !loadError && (
+              <PDFDownloadLink
+                document={
+                  <MyDoc
+                    dishes={dishes}
+                    dailyMenuPrice={dailyMenuPrice}
+                  />
+                }
+                fileName="speisekarte.pdf"
+              >
+                {({ loading }) => (
+                  <button
+                    className="btn btn-download"
+                    disabled={loading}
+                  >
+                    {loading
+                      ? 'Erstelle PDF …'
+                      : 'Herunterladen'}
+                  </button>
+                )}
+              </PDFDownloadLink>
+            )}
+
+          </>
+
+        )}
 
       </div>
 
-      {/* Mobile oder Desktop-Vorschau */}
+      {/* Fehlermeldung */}
 
-      {isMobile ? (
+      {loadError ? (
+
+        <div className="pdf-mobile-error">
+          {loadError}
+        </div>
+
+      ) : !dishes ? (
+
+        <div className="pdf-mobile-status">
+          Speisekarte wird geladen …
+        </div>
+
+      ) : publicMode || isMobile ? (
+
+        // Öffentliche Ansicht und Smartphone:
+        // Alle Seiten untereinander, ohne PDF-Werkzeugleiste
 
         <MobilePdfViewer
           dishes={dishes}
           dailyMenuPrice={dailyMenuPrice}
+          publicMode={publicMode}
         />
 
       ) : (
 
+        // Interner Desktop-Bereich:
+        // Bisheriger PDF-Viewer
+
         <div className="pdf-viewer-container">
+
           <PDFViewer className="pdf-viewer">
+
             <MyDoc
               dishes={dishes}
               dailyMenuPrice={dailyMenuPrice}
             />
+
           </PDFViewer>
+
         </div>
 
       )}
