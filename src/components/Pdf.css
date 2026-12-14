@@ -1,18 +1,15 @@
 /* src/components/Pdf.css */
 
-/* Container um die gesamte PDF-Export-Ansicht */
 .pdf-export {
   padding: 1rem;
 }
 
-/* Button-Container (Zurück + Download) */
 .pdf-buttons {
   display: flex;
   gap: 1rem;
   margin-bottom: 1rem;
 }
 
-/* Gemeinsame Button-Stile */
 .btn {
   padding: 0.5rem 1rem;
   border: none;
@@ -23,39 +20,97 @@
   transition: background 0.2s ease;
 }
 
-/* Zurück-Button */
 .btn-back {
   background: #555;
   color: #fff;
 }
+
 .btn-back:hover {
   background: #333;
 }
 
-/* Herunterladen-Button */
 .btn-download {
   background: #27ae60;
   color: #fff;
 }
+
 .btn-download:hover {
   background: #1e8449;
 }
+
 .btn-download:disabled {
   background: #aaa;
   cursor: not-allowed;
 }
 
-/* Container für den eingebetteten PDFViewer */
+/* Desktop PDF-Vorschau */
+
 .pdf-viewer-container {
   margin-top: 1rem;
-  /* Höhe anpassen: z. B. Viewport minus Header/Footer */
   height: calc(100vh - 200px);
   border: 1px solid #ccc;
 }
 
-/* Styles für den PDFViewer selbst */
 .pdf-viewer {
   width: 100%;
   height: 100%;
   border: none;
+}
+
+/* Mobile PDF-Vorschau */
+
+.pdf-mobile-container {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  box-sizing: border-box;
+  background: #f0f0f0;
+  padding: 8px;
+}
+
+.pdf-mobile-pages {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  height: auto;
+  overflow: visible;
+}
+
+.pdf-mobile-pages canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto 15px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.pdf-mobile-status {
+  text-align: center;
+  padding: 20px;
+}
+
+.pdf-mobile-error {
+  text-align: center;
+  padding: 20px;
+  color: #a61920;
+}
+
+@media (max-width: 921px) {
+  .pdf-export {
+    padding: 0.5rem;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .pdf-buttons {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .pdf-mobile-container {
+    padding: 5px;
+  }
 }
