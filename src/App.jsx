@@ -1,4 +1,3 @@
-
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -23,10 +22,11 @@ export default function App() {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_, s) => {
-      setSession(s);
-      setLoading(false);
-    });
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_, s) => {
+        setSession(s);
+        setLoading(false);
+      });
 
     return () => {
       listener.subscription.unsubscribe();
@@ -37,14 +37,35 @@ export default function App() {
     return <div>Lädt …</div>;
   }
 
-  // Öffentliche Speisekarte ohne Login
-  // Alle anderen Bereiche bleiben geschützt
+  // Nicht angemeldete Benutzer
   if (!session) {
     return (
       <Routes>
-        <Route path="/menu" element={<PublicMenu />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+
+        {/* Öffentliche HTML-Speisekarte */}
+        <Route
+          path="/menu"
+          element={<PublicMenu />}
+        />
+
+        {/* Neue öffentliche PDF-Speisekarte */}
+        <Route
+          path="/speisekarte"
+          element={<PdfExport publicMode={true} />}
+        />
+
+        {/* Login */}
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        {/* Alle anderen Bereiche bleiben geschützt */}
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
+        />
+
       </Routes>
     );
   }
@@ -52,26 +73,65 @@ export default function App() {
   // Angemeldete Benutzer
   return (
     <Routes>
-      <Route path="/menu" element={<PublicMenu />} />
 
+      {/* Öffentliche HTML-Speisekarte */}
+      <Route
+        path="/menu"
+        element={<PublicMenu />}
+      />
+
+      {/* Öffentliche PDF-Speisekarte ohne Admin-Menü */}
+      <Route
+        path="/speisekarte"
+        element={<PdfExport publicMode={true} />}
+      />
+
+      {/* Geschützter Administrator-Bereich */}
       <Route
         path="*"
         element={
           <>
             <NavBar />
+
             <div className="app-container">
               <Routes>
-                <Route path="/" element={<DishList />} />
-                <Route path="/entry" element={<EntryForm />} />
-                <Route path="/edit/:dishId" element={<EditForm />} />
-                <Route path="/export" element={<PdfExport />} />
-                <Route path="/preview" element={<PdfPreview />} />
-                <Route path="/preview-special" element={<SpecialPreview />} />
+
+                <Route
+                  path="/"
+                  element={<DishList />}
+                />
+
+                <Route
+                  path="/entry"
+                  element={<EntryForm />}
+                />
+
+                <Route
+                  path="/edit/:dishId"
+                  element={<EditForm />}
+                />
+
+                <Route
+                  path="/export"
+                  element={<PdfExport />}
+                />
+
+                <Route
+                  path="/preview"
+                  element={<PdfPreview />}
+                />
+
+                <Route
+                  path="/preview-special"
+                  element={<SpecialPreview />}
+                />
+
               </Routes>
             </div>
           </>
         }
       />
+
     </Routes>
   );
 }
